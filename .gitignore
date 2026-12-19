@@ -1,0 +1,24 @@
+/target/
+/Exports/
+/installer/build-*/
+/Scenes/
+/Assets/
+/Prefabs/
+/Projects/*
+!/Projects/Prism Run/
+!/Projects/Switchyard/
+/Projects/*/Scenes/*.lock
+*.exe
+*.msi
+*.pdb
+*.dll
+*.log
+*.tmp
+*.bak
+*.zip
+.env
+.env.*
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

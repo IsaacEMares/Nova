@@ -1,0 +1,29 @@
+[package]
+name = "scene_lab"
+version = "0.4.2"
+edition = "2021"
+default-run = "studio"
+
+[dependencies]
+rhai = {version="1.23",features=["sync","no_module","no_time","debugging"]}
+image = { version = "0.25", default-features=false, features=["png","jpeg"]}
+gltf = {version="1.4", default-features=false, features=["utils","names"]}
+glam = "0.30.9"
+bytemuck = { version = "1", features = ["derive"] }
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "wgpu", "x11"] }
+wgpu = {version="24.0", default-features=false, features=["wgsl","dx12"]}
+png = "0.17"
+
+[[bin]]
+name = "studio"
+path = "src/studio.rs"
+
+[profile.release]
+opt-level = 2
+codegen-units = 16
+
+
+
+
+
+

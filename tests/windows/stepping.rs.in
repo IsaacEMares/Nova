@@ -1,0 +1,37 @@
+fn raw_input_hook(&mut self,ctx:&Context,r:&mut RawInput){
+ ctx.request_repaint();
+ let n=self.counter;
+ let mark=std::env::current_exe().unwrap().with_extension("done");
+ let mut key=|key:Key,pressed:bool| r.events.push(Event::Key{key,physical_key:None,pressed,repeat:false,modifiers:Modifiers::NONE});
+ match n {
+ 2=>{
+ let owner=self.scene.iter().find(|(_,o)|o.name=="Cube").unwrap().0;
+ self.selected=owner;self.ws.tab=Tab::Code;self.ws.scripted=true;self.sound=false;
+ self.ws.source=format!("// @node {owner}\nfn on_start() {{\n let bonus=2;\n add_score(bonus);\n message(\"ready\");\n}}\n");
+ self.duplicate();let copy=self.selected;assert_ne!(owner,copy);
+ assert!(self.ws.source.contains(&format!("// @node {copy}")));
+ self.recorded=false;self.delete();assert_eq!(self.ws.source.matches("// @node").count(),1);
+ self.ws.source.insert_str(0,"// edit\n");
+ self.undo(false);assert_eq!(self.ws.source.matches("// @node").count(),2);
+ self.undo(true);assert_eq!(self.ws.source.matches("// @node").count(),1);
+ self.undo(false);assert!(self.ws.source.starts_with("// edit"));
+ project::create("DebugTest").unwrap();
+ project::save("DebugTest","Scripted",&self.scene,&self.ws.source,true).unwrap();
+ let (scene,src,mode)=project::load("DebugTest","Scripted").unwrap();
+ self.load_document("DebugTest".into(),"Scripted".into(),scene,src,mode,true);
+ self.ws.tab=Tab::Code;
+ },
+ 5=>{self.ws.breakpoints.insert(5);self.start_play(true);assert!(self.debug_paused(),"{}",self.ws.problem);},
+ 8=>{let p=self.ws.debugger.as_ref().unwrap().paused.as_ref().unwrap();assert_eq!(p.line,5);assert!(p.variables.contains(&("bonus".into(),"2".into())));key(Key::F10,true);},
+ 9=>key(Key::F10,false),
+ 11=>{assert_eq!(self.ws.debugger.as_ref().unwrap().paused.as_ref().unwrap().line,6);key(Key::F5,true);},
+ 12=>key(Key::F5,false),
+ 15=>{assert!(!self.debug_paused());assert_eq!(self.ws.debugger.as_ref().unwrap().score,4);self.stop(ctx);self.ws.breakpoints.clear();self.start_play(true);assert!(self.debug_paused());},
+ 17=>key(Key::Escape,true),
+ 18=>key(Key::Escape,false),
+ 20=>{assert!(self.game.is_none());assert!(self.ws.debugger.is_none());self.play();assert_eq!(self.program.as_ref().unwrap().score,4);self.stop(ctx);
+ std::fs::write(mark,"Passed duplicate, delete, undo/redo, project round trip, step, continue, stop and plain Play").unwrap();
+ std::process::exit(0);}
+ _=>{}
+ }
+}

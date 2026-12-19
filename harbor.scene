@@ -1,0 +1,6 @@
+scene-v1 6
+1 0 0 0 0 0 0 0 Harbor
+2 1 -4 0 0 2 0 0 Ferry
+3 2 0 3 0 0 0 0 Mast light
+4 1 8 0 0 0 0 0 Dock
+5 1 0 6 -8 0 0 0 Camera marker

@@ -1,0 +1,97 @@
+fn raw_input_hook(&mut self,ctx:&Context,r:&mut RawInput){
+ ctx.request_repaint();
+ let n=self.counter;
+ let mark=std::env::current_exe().unwrap().with_extension("done");
+ let mut click=|x:f32,y:f32,pressed:bool|{
+ let pos=pos2(x,y);r.events.push(Event::PointerMoved(pos));r.events.push(Event::PointerButton{pos,button:PointerButton::Primary,pressed,modifiers:Modifiers::NONE});};
+ match n {
+  1=>{self.ws.tab=Tab::Code;},
+  4|5=>click(259.,219.,n==4),
+  6=>assert!(self.ws.breakpoints.contains(&5),"gutter {:?}",self.ws.breakpoints),
+  8|9=>click(796.,116.,n==8),
+  12=>{assert!(self.debug_paused(),"debug toolbar");assert_eq!(self.ws.debugger.as_ref().unwrap().paused.as_ref().unwrap().line,5);self.stop(ctx);self.ws.breakpoints.clear();},
+  15=>{self.selected=self.scene.iter().find(|(_,o)|o.name=="Cube").unwrap().0;self.ws.tab=Tab::Code;},
+  18|19=>click(617.,116.,n==18),
+  22=>{
+    let owner=self.selected;
+    assert!(self.ws.source.contains(&format!("// @node {owner}")),"attachment button");
+    let gate=self.scene.iter().find(|(_,o)|o.name=="Finish").unwrap().0;
+    let src=r#"// Switchyard • Walk into the orange switch and press E.
+fn on_start() {
+    target("Cube");
+    message("Walk into the orange cube");
+    counter(0, 1);
+    if !exists("Barrier") {
+        create_object("Cube", "Barrier", 0, 1, -3);
+        scale("Barrier", 9, 2, 0.45);
+        color("Barrier", 0.95, 0.25, 0.12);
+    }
+}
+
+// @node SWITCH
+let visits = 0;
+fn on_enter() {
+    visits += 1;
+    if exists("Barrier") { message("Press E to open the gate"); }
+}
+fn on_exit() {
+    if exists("Barrier") { message("Return to the switch"); }
+}
+fn on_interact() {
+    if exists("Barrier") {
+        destroy("Barrier");
+        color("@self", 0.12, 1.0, 0.55);
+        color("Finish", 0.12, 1.0, 0.55);
+        create_object("Sparkles", "Stars", 0, 1, -6);
+        sound("pickup");
+        target("Finish");
+        counter(1, 1);
+        message("Run through the green gate");
+    }
+}
+fn update() { rotate("@self", 0, 50 * dt(), 0); }
+
+// @node GATE
+fn on_enter() {
+    if !exists("Barrier") { win("Gate unlocked!"); }
+}
+"#.replace("SWITCH",&owner.to_string()).replace("GATE",&gate.to_string());
+    project::create("Switchyard").unwrap();
+    project::save("Switchyard","Gate Run",&self.scene,&src,true).unwrap();
+    let (scene,source,mode)=project::load("Switchyard","Gate Run").unwrap();
+    self.load_document("Switchyard".into(),"Gate Run".into(),scene,source,mode,true);
+    self.sound=false;
+    prefab::save("Switchyard",&self.scene,owner,"Toggle",&self.ws.source).unwrap();
+    self.selected=0;
+    self.recorded=false;
+    self.apply_asset(&assets::Asset::Prefab("Toggle".into()),None).unwrap();
+    let fresh=self.selected;
+    assert!(self.ws.source.contains(&format!("// @node {fresh}")));
+    assert_eq!(self.ws.source.matches("// @node").count(),3);
+    self.undo(false);
+    assert_eq!(self.ws.source,src);
+    self.ws.source.push_str("\nlet = 3;");self.play();
+    assert!(self.game.is_none()&&self.ws.problem.contains("Document line"),"{}",self.ws.problem);
+    self.ws.source=src;self.play();
+    assert!(self.program.is_some(),"{}",self.ws.problem);
+    let g=self.game.as_mut().unwrap();let p=self.program.as_mut().unwrap();
+    for _ in 0..220{
+      if g.player.z.abs()<0.42{p.set_keys(&["e".into()]);}else{p.set_keys(&[]);}
+      let input=game::Input{movement:[0.,1.],jump:false,yaw:0.};
+      g.tick(input);p.tick(g,input).unwrap();
+      if g.won{break;}
+    }
+    assert!(g.won,"{:?} {}",g.player,g.message);
+    assert!(p.inspect().iter().any(|v|v.contains("visits = 1")));
+    self.stop(ctx);
+    assert!(!self.scene.iter().any(|(_,node)|node.name=="Barrier"||node.name=="Stars"));
+    let exe=std::env::current_exe().unwrap().with_file_name("Nova.exe");
+    package::export_game_at(&exe,"Switchyard",&self.scene,&self.ws.source,true).unwrap();
+    std::fs::write(mark,"Passed gutter, Debug, prefab, undo, error recovery, scripted interaction, variables, save, load, play isolation and export").unwrap();
+    std::process::exit(0);
+  }
+  _=>{}
+ }
+}
+
+

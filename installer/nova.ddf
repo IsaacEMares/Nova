@@ -1,0 +1,13 @@
+.OPTION EXPLICIT
+.Set Cabinet=on
+.Set Compress=on
+.Set CompressionType=MSZIP
+.Set CabinetNameTemplate=studio.cab
+.Set DiskDirectoryTemplate=.
+.Set MaxDiskSize=0
+.Set CabinetFileCountThreshold=0
+.Set FolderFileCountThreshold=0
+"Nova.exe" Studio
+"README.md" Guide
+
+
